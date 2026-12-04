@@ -18,27 +18,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
       - name: Install Ninja
         run: choco install ninja -y --no-progress
 
-      - name: Install Qt 6.8.1 (MinGW 64-bit)
+      - name: Install Qt 6.8.1 (MSVC 2022 64-bit)
         uses: jurplel/install-qt-action@v4
         with:
           version: "6.8.1"
           host: "windows"
           target: "desktop"
-          arch: "win64_mingw"
+          arch: "win64_msvc2022_64"
 
       - name: Configure Release
         shell: pwsh
-        run: cmake --preset windows-mingw-release -DBUILD_GUI=ON -DBUILD_TESTING=OFF -DCMAKE_PREFIX_PATH="$env:Qt6_DIR"
+        run: cmake --preset windows-msvc-release -DBUILD_GUI=ON -DBUILD_TESTING=OFF -DCMAKE_PREFIX_PATH="$env:Qt6_DIR"
 
       - name: Build
-        run: cmake --build --preset windows-mingw-release
+        run: cmake --build --preset windows-msvc-release
 
       - name: Deploy Runtime Dependencies
         shell: pwsh
-        run: cmake --install build/windows-mingw-release --prefix "$PWD\build\dist-release"
+        run: cmake --install build/windows-msvc-release --prefix "$PWD\build\dist-release"
 
       - name: Build Inno Setup Installer
         shell: pwsh
