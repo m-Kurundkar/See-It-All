@@ -46,6 +46,10 @@ target_link_libraries(SeeItAllApp PRIVATE
 
 seeitall_set_warnings(SeeItAllApp)
 
+if(MSVC)
+    target_link_options(SeeItAllApp PRIVATE /MANIFEST:NO)
+endif()
+
 include(GNUInstallDirs)
 
 install(TARGETS SeeItAllApp
