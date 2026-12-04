@@ -8,6 +8,9 @@ on:
 permissions:
   contents: write
 
+env:
+  GIT_DEFAULT_HASH: sha256
+
 jobs:
   build-installer:
     runs-on: windows-latest
@@ -26,18 +29,9 @@ jobs:
           target: "desktop"
           arch: "win64_mingw"
 
-      - name: Add MinGW and Qt to PATH
-        shell: pwsh
-        run: |
-          $qtDir = $env:Qt6_DIR
-          "$qtDir\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          $mingwBin = Get-ChildItem "C:\Qt\Tools" -Directory -Filter "mingw*" -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($mingwBin) {
-            "$($mingwBin.FullName)\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          }
-
       - name: Configure Release
-        run: cmake --preset windows-mingw-release -DBUILD_GUI=ON -DBUILD_TESTING=OFF
+        shell: pwsh
+        run: cmake --preset windows-mingw-release -DBUILD_GUI=ON -DBUILD_TESTING=OFF -DCMAKE_PREFIX_PATH="$env:Qt6_DIR"
 
       - name: Build
         run: cmake --build --preset windows-mingw-release
@@ -47,7 +41,13 @@ jobs:
         run: cmake --install build/windows-mingw-release --prefix "$PWD\build\dist-release"
 
       - name: Build Inno Setup Installer
-        run: iscc installer\SeeItAll.iss
+        shell: pwsh
+        run: |
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+          if (-not $iscc) {
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          & $iscc installer\SeeItAll.iss
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2

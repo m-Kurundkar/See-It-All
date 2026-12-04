@@ -6,12 +6,21 @@ on:
   pull_request:
     branches: [ main, master ]
 
+env:
+  GIT_DEFAULT_HASH: sha256
+
 jobs:
   build-and-test:
     runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Ninja
+        run: choco install ninja -y --no-progress
 
       - name: Configure (Core + DB + Tests)
         run: cmake --preset windows-msvc-release -DBUILD_GUI=OFF
