@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-installer:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ninja
+        run: choco install ninja -y --no-progress
+
+      - name: Install Qt 6.8.1 (MinGW 64-bit)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.1"
+          host: "windows"
+          target: "desktop"
+          arch: "win64_mingw"
+
+      - name: Add MinGW and Qt to PATH
+        shell: pwsh
+        run: |
+          $qtDir = $env:Qt6_DIR
+          "$qtDir\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $mingwBin = Get-ChildItem "C:\Qt\Tools" -Directory -Filter "mingw*" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($mingwBin) {
+            "$($mingwBin.FullName)\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+
+      - name: Configure Release
+        run: cmake --preset windows-mingw-release -DBUILD_GUI=ON -DBUILD_TESTING=OFF
+
+      - name: Build
+        run: cmake --build --preset windows-mingw-release
+
+      - name: Deploy Runtime Dependencies
+        shell: pwsh
+        run: cmake --install build/windows-mingw-release --prefix "$PWD\build\dist-release"
+
+      - name: Build Inno Setup Installer
+        run: iscc installer\SeeItAll.iss
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build\installer\See-It-All-Setup-*.exe
+          generate_release_notes: true

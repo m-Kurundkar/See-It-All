@@ -1,0 +1,25 @@
+# Build directories
+build/
+out/
+.vs/
+
+# User-specific IDE files
+*.user
+*.suo
+*.sln.docstates
+
+# Database files
+*.db
+*.db-shm
+*.db-wal
+
+# Compiled binaries and object files
+*.exe
+*.o
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.a
+*.dll
